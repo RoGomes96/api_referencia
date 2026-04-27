@@ -1,15 +1,27 @@
-from api_referencia.utils import apm, elasticapm
-from elasticapm.contrib.starlette import ElasticAPM
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from starlette.middleware.gzip import GZipMiddleware
 
-from  import routes
+from api_referencia.database.duckdb_connection import DuckDbDatabase
+from api_referencia.model.user_model import UserModel
+from api_referencia.routes import router
+from api_referencia.services.apm.middleware import APMMiddleware
+from api_referencia.utils import ORJSONResponse
+from api_referencia.utils.logger import setup_logger
 from api_referencia.utils.openapi_detail import detail
-from .utils import ORJSONResponse
 
-elasticapm.instrument()
+logger = setup_logger()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.model = UserModel(DuckDbDatabase())
+    yield
+
 
 app = FastAPI(
+    lifespan=lifespan,
     title=detail.title,
     summary=detail.summary,
     description=detail.description,
@@ -20,8 +32,8 @@ app = FastAPI(
     default_response_class=ORJSONResponse,
 )
 
-app.include_router(routes.router)
-app.add_middleware(ElasticAPM, client=apm)
+app.include_router(router.router)
+app.add_middleware(APMMiddleware)
 app.add_middleware(
     GZipMiddleware,
     # Define o tamanho mínimo (em bytes) da resposta para que a compressão seja aplicada.

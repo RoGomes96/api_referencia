@@ -1,8 +1,8 @@
-from api_referencia.database.duckdb_connection import get_connection
+from api_referencia.database.duckdb_connection import DuckDbDatabase
 
 
 def init_db():
-    conn = get_connection()
+    conn = DuckDbDatabase().get_connection()
 
     conn.execute("""
         CREATE TABLE IF NOT EXISTS users (
