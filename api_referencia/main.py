@@ -1,5 +1,9 @@
 import uvicorn
+import os
 from contextlib import asynccontextmanager
+from dotenv import load_dotenv
+
+load_dotenv()
 
 from fastapi import FastAPI
 from starlette.middleware.gzip import GZipMiddleware
@@ -25,8 +29,13 @@ async def lifespan(app: FastAPI):
 
     # Inicialização do APM controlada pelo Lifespan
     app.state.apm_service = apm_service
-    # Inicialização do Cache Redis
-    app.state.cache = RedisCacheBackend(host="localhost", port=6379)
+    # Inicialização do Cache Redis (Configurações do .env)
+    redis_host = os.getenv("REDIS_HOST", "localhost")
+    redis_port = int(os.getenv("REDIS_PORT", 6379))
+    redis_db = int(os.getenv("REDIS_DB", 0))
+
+    logger.info(f"Conectando ao Redis em {redis_host}:{redis_port} (DB: {redis_db})")
+    app.state.cache = RedisCacheBackend(host=redis_host, port=redis_port, db=redis_db)
 
     logger.info("Aplicação iniciada com sucesso")
     yield

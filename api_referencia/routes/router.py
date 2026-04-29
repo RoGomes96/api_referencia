@@ -12,11 +12,11 @@ router = APIRouter(prefix="/users", tags=["Users"])
 
 
 # GET - Listar usuários
-@async_cache(ttl_seconds=3600, schema=UserResponse)
 @router.get(
     "/",
     response_model=list[UserResponse],
 )
+@async_cache(ttl_seconds=3600, schema=UserResponse)
 async def list_users(
     request: Request,
 ):
@@ -26,11 +26,11 @@ async def list_users(
 
 
 # GET - Buscar usuário por ID
-@async_cache(ttl_seconds=3600, schema=UserResponse)
 @router.get(
     "/{id}",
     response_model=UserResponse
 )
+@async_cache(ttl_seconds=3600, schema=UserResponse)
 async def get_user_id(
     request: Request,
     id: int,

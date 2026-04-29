@@ -20,14 +20,15 @@ class RedisCacheBackend:
 
     def __init__(
         self,
-        host: str = "localhost",
-        port: int = 6379,
-        db: int = 0,
+        host: str,
+        port: int,
+        db: int,
         max_connections: int = 50,
         socket_timeout: float = 2.0,
         socket_connect_timeout: float = 1.0,
         health_check_interval: int = 30,
     ):
+        print("conectando ao redis")
         self._client = Redis(
             host=host,
             port=port,
