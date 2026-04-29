@@ -1,5 +1,5 @@
 from pathlib import Path
-
+from api_referencia.utils.retries import standard_retry
 import duckdb
 
 
@@ -8,6 +8,8 @@ class DuckDbDatabase:
         db_path = Path(__file__).parent / "database.duckdb"
         return duckdb.connect(str(db_path))
 
+
+    @standard_retry
     def list_users(self):
         with self.get_connection() as conn:
             result = conn.execute("SELECT * FROM users")
@@ -17,12 +19,13 @@ class DuckDbDatabase:
             print(df)
         return df
 
+    @standard_retry
     def get_user_by_id(self, parameters):
         with self.get_connection() as conn:
             result = conn.execute(
                 """
                 SELECT * FROM users
-                WHERE user_id = ?
+                WHERE id = ?
                 """,
                 parameters
             )
@@ -34,6 +37,7 @@ class DuckDbDatabase:
 
         return dict(zip(columns, row))
 
+    @standard_retry
     def insert_user(self, parameters):
         with self.get_connection() as conn:
             conn.execute(
@@ -44,6 +48,7 @@ class DuckDbDatabase:
                 parameters
             )
 
+    @standard_retry
     def get_id(self):
         with self.get_connection() as conn:
             ultimo_id = conn.execute(
@@ -72,6 +77,7 @@ class DuckDbDatabase:
 
         return dict(zip(columns, row))
 
+    @standard_retry
     def update_user(self, user_id: int, data: dict):
         fields = []
         values = []
@@ -87,7 +93,7 @@ class DuckDbDatabase:
         """
 
         values.append(user_id)
-
-        self.execute(query, values)
+        with self.get_connection() as conn:
+            conn.execute(query, values)
 
         return self.get_user_by_id(user_id)
