@@ -1,13 +1,11 @@
-# observability/apm/middleware.py
-
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
-from api_referencia.services.apm.config import apm_service
 
 
 class APMMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next):
+        apm_service = getattr(request.app.state, "apm_service", None)
 
         if not apm_service:
             return await call_next(request)

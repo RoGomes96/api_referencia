@@ -1,7 +1,9 @@
+import uvicorn
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from starlette.middleware.gzip import GZipMiddleware
+from api_referencia.services.cache.backend.redis import RedisCacheBackend
 
 from api_referencia.database.duckdb_connection import DuckDbDatabase
 from api_referencia.model.user_model import UserModel
@@ -11,13 +13,22 @@ from api_referencia.utils import ORJSONResponse
 from api_referencia.utils.logger import setup_logger
 from api_referencia.utils.openapi_detail import detail
 
+from api_referencia.services.apm.config import apm_service
+
 logger = setup_logger()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Inicialização do Banco de Dados
     app.state.model = UserModel(DuckDbDatabase())
+
+    # Inicialização do APM controlada pelo Lifespan
+    app.state.apm_service = apm_service
+
+    logger.info("Aplicação iniciada com sucesso")
     yield
+    logger.info("Aplicação encerrada")
 
 
 app = FastAPI(
