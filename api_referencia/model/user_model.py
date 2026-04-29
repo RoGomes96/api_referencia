@@ -78,12 +78,12 @@ class UserModel:
     @trace_apm(apm_service, "user.update_user")
     async def patch_user(
         self,
-        user_id: int,
+        id: int,
         request: UserUpdateRequest
     ) -> UserResponse:
 
         async with trace_span("db.get_user"):
-            user_exist = await self.list_user_by_id(user_id)
+            user_exist = await self.get_user_by_id(id)
 
         if not user_exist:
             raise HTTPException(
@@ -94,6 +94,6 @@ class UserModel:
         update_data = request.model_dump(exclude_unset=True)
 
         async with trace_span("db.update_user"):
-            user = self.db.update_user(user_id, update_data)
+            user = self.db.update_user(id, update_data)
 
         return user

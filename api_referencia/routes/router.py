@@ -1,4 +1,5 @@
 
+from api_referencia.services.cache import async_cache
 from fastapi import APIRouter, Query, Request, status
 
 from api_referencia.schemas.user_schema import (
@@ -12,7 +13,7 @@ router = APIRouter(prefix="/users", tags=["Users"])
 
 # GET - Listar usuários
 @router.get(
-    "/users",
+    "/",
     response_model=list[UserResponse],
 )
 async def list_users(
@@ -25,17 +26,15 @@ async def list_users(
 
 # GET - Buscar usuário por ID
 @router.get(
-    "/users/{id}",
+    "/{id}",
     response_model=UserResponse
 )
 async def get_user_id(
     request: Request,
-    user_id: int = Query(
-        ..., description="Id do usuário a ser buscado no banco."
-    ),
+    id: int,
 ):
     model = request.app.state.model
-    user = await model.get_user_by_id(user_id, request.name)
+    user = await model.get_user_by_id(id)
     return UserResponse(**user)
 
 
@@ -56,13 +55,14 @@ async def put_user(
 
 # PATCH - Atualizar usuário parcialmente
 @router.patch(
-    "/{user_id}",
+    "/{id}",
     response_model=UserResponse
 )
 async def update_user(
-    user_id: int,
-    request: UserUpdateRequest,
+    request: Request,
+    id: int,
+    payload: UserUpdateRequest,
 ):
     model = request.app.state.model
-    user = await model.patch_user()
+    user = await model.patch_user(id, payload)
     return UserResponse(**user)

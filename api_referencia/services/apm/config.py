@@ -20,6 +20,6 @@ def create_apm_client() -> elasticapm.Client:
     return elasticapm.Client(**config)
 
 
-# instancia única (singleton simples)
+# Instância singleton para uso em decorators e models
 apm_client = create_apm_client()
 apm_service = APMElastic(apm_client) if apm_client else None
