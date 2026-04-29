@@ -16,13 +16,6 @@ def setup_logger():
         diagnose=True
     )
 
-    logger.add(
-        "logs/app.log",
-        rotation="10 MB",
-        retention="10 days",
-        level="INFO"
-    )
-
     return logger
 
 def inject_trace_id(record):
@@ -30,9 +23,3 @@ def inject_trace_id(record):
 
 
 logger = logger.patch(inject_trace_id)
-
-logger.add(
-    "app.log",
-    format="{time} | {level} | trace_id={extra[trace_id]} | {message}",
-    level="INFO",
-)
