@@ -25,9 +25,12 @@ async def lifespan(app: FastAPI):
 
     # Inicialização do APM controlada pelo Lifespan
     app.state.apm_service = apm_service
+    # Inicialização do Cache Redis
+    app.state.cache = RedisCacheBackend(host="localhost", port=6379)
 
     logger.info("Aplicação iniciada com sucesso")
     yield
+    await app.state.cache.close()
     logger.info("Aplicação encerrada")
 
 

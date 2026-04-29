@@ -1,0 +1,73 @@
+import functools
+import hashlib
+from datetime import datetime, time
+from typing import Any, Protocol, runtime_checkable
+
+from loguru import logger
+from api_referencia.services import return_adapter
+
+@runtime_checkable
+class CacheBackend(Protocol):
+    """Contrato estrutural para qualquer engine de cache."""
+
+    async def get(self, key: str) -> Any | None:
+        """Retorna o valor cacheado ou None se ausente/expirado."""
+        ...
+
+    async def set(self, key: str, value: Any, ttl_seconds: int | None = None, reset_at: time | None = None) -> None:
+        """Armazena o valor com a política de expiração informada."""
+        ...
+
+    async def close(self) -> None: ...
+
+
+def generate_key(func, args, kwargs):
+    query_params = kwargs.get("request").query_params
+    query_data = sorted(query_params.items())
+    payload = f"{args}:{query_data}".encode()
+    return f"{func.__name__}:{hashlib.blake2b(payload, digest_size=16).hexdigest()}"
+
+
+def async_cache(ttl_seconds: int = None, reset_at: time = None, schema: Any = None):
+    """
+    Decorador Cache-aside assíncrono.
+    """
+
+    def decorator(func):
+        @functools.wraps(func)
+        async def wrapper(*args, **kwargs):
+            key = generate_key(func, args=args, kwargs=kwargs)
+            
+            # Recupera o backend configurado no app.state.cache
+            current_backend = kwargs.get("request").app.state.cache
+            
+            # Tenta buscar no Cache
+            cached_val = await current_backend.get(key)
+            if cached_val:
+                logger.info(f"[CACHE] chave encontrada")
+                return await return_adapter(cached_val, schema, cached=True)
+
+            logger.info(f"[CACHE] chave não encontrada")
+            
+            # Executa a função original (busca no banco)
+            result = await func(*args, **kwargs)
+
+            # Adapta o resultado para o Schema Pydantic
+            adapted_result = await return_adapter(result, schema, cached=False)
+
+            # Prepara o dado para salvar no Redis (converte modelos Pydantic em dict/list)
+            serializable_result = adapted_result
+            if hasattr(adapted_result, "model_dump"):
+                serializable_result = adapted_result.model_dump()
+            elif isinstance(adapted_result, list):
+                serializable_result = [item.model_dump() if hasattr(item, "model_dump") else item for item in adapted_result]
+
+            # Salva no Redis
+            await current_backend.set(key, serializable_result, ttl_seconds=ttl_seconds, reset_at=reset_at)
+            
+            logger.debug(f"[CACHE] Dado inserido no cache: {key}")
+            return adapted_result
+
+        return wrapper
+
+    return decorator
