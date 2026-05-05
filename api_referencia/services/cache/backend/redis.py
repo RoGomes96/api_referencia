@@ -28,7 +28,6 @@ class RedisCacheBackend:
         socket_connect_timeout: float = 1.0,
         health_check_interval: int = 30,
     ):
-        print("conectando ao redis")
         self._client = Redis(
             host=host,
             port=port,

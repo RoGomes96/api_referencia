@@ -37,14 +37,20 @@ def generate_key(func, args, kwargs):
     return f"{func.__name__}:{hashlib.blake2b(payload, digest_size=16).hexdigest()}"
 
 
+from api_referencia.services.config import settings
+
 def async_cache(ttl_seconds: int = None, reset_at: time = None, schema: Any = None):
     """
-    Decorador Cache-aside assíncrono.
+    Decorador Cache-aside assíncrono com suporte a toggle via .env.
     """
 
     def decorator(func):
         @functools.wraps(func)
         async def wrapper(*args, **kwargs):
+            # Se o cache estiver desabilitado nas configurações, ignora e chama a função original
+            if not settings.CACHE_ENABLED:
+                return await func(*args, **kwargs)
+
             key = generate_key(func, args=args, kwargs=kwargs)
             
             # Recupera o backend configurado no app.state.cache

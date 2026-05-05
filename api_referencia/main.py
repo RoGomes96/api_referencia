@@ -34,12 +34,6 @@ async def lifespan(app: FastAPI):
 
     logger.info(f"Conectando ao Redis em {redis_host}:{redis_port} (DB: {redis_db})")
     app.state.cache = RedisCacheBackend(host=redis_host, port=redis_port, db=redis_db)
-    
-    try:
-        await app.state.cache._client.ping()
-        logger.info("Conexão com Redis estabelecida")
-    except Exception as e:
-        logger.error(f"Não foi possível conectar ao Redis: {e}. O cache será ignorado.")
 
     logger.info("Aplicação iniciada com sucesso")
     yield
