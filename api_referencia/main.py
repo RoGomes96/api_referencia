@@ -1,9 +1,5 @@
 import uvicorn
-import os
 from contextlib import asynccontextmanager
-from dotenv import load_dotenv
-
-load_dotenv()
 
 from fastapi import FastAPI
 from starlette.middleware.gzip import GZipMiddleware
@@ -17,7 +13,7 @@ from api_referencia.utils import ORJSONResponse
 from api_referencia.utils.logger import setup_logger
 from api_referencia.utils.openapi_detail import detail
 from api_referencia.utils.exception import register_exception_handlers
-
+from api_referencia.services.config import settings
 from api_referencia.services.apm.config import apm_service
 
 logger = setup_logger()
@@ -30,10 +26,11 @@ async def lifespan(app: FastAPI):
 
     # Inicialização do APM controlada pelo Lifespan
     app.state.apm_service = apm_service
-    # Inicialização do Cache Redis (Configurações do .env)
-    redis_host = os.getenv("REDIS_HOST", "localhost")
-    redis_port = int(os.getenv("REDIS_PORT", 6379))
-    redis_db = int(os.getenv("REDIS_DB", 0))
+    
+    # Inicialização do Cache Redis (Configurações do settings)
+    redis_host = settings.REDIS_HOST
+    redis_port = settings.REDIS_PORT
+    redis_db = settings.REDIS_DB
 
     logger.info(f"Conectando ao Redis em {redis_host}:{redis_port} (DB: {redis_db})")
     app.state.cache = RedisCacheBackend(host=redis_host, port=redis_port, db=redis_db)
