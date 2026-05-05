@@ -1,0 +1,6 @@
+UPDATE users
+SET
+{% for field in fields %}
+    {{ field }} = ?{% if not loop.last %},{% endif %}
+{% endfor %}
+WHERE id = ?

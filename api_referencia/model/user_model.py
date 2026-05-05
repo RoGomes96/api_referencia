@@ -9,6 +9,7 @@ from api_referencia.schemas.user_schema import (
 from api_referencia.services.apm.config import apm_service
 from api_referencia.services.apm.decorator import trace_apm
 from api_referencia.services.apm.span import trace_span
+from dataclasses import asdict
 from api_referencia.schemas.errors import UserNotFoundError, EmailAlreadyExistsError
 from api_referencia.utils.security import get_password_hash
 
@@ -34,9 +35,8 @@ class UserModel:
         self,
         id: int
     ) -> UserResponse:
-        parameters = [id]
 
-        return self.db.get_user_by_id(parameters)
+        return self.db.get_user_by_id(id)
 
     # POST - Criar usuário
     @trace_apm(apm_service, "user.create_user")
@@ -91,7 +91,8 @@ class UserModel:
         if not user_exist:
             raise UserNotFoundError(user_id=id)
 
-        update_data = request.model_dump(exclude_unset=True)
+        # Converte dataclass em dict e remove campos não enviados (None)
+        update_data = {k: v for k, v in asdict(request).items() if v is not None}
 
         # Se a senha for enviada para atualização, aplicar o hash
         if "password" in update_data:
