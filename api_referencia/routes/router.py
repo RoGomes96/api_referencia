@@ -20,9 +20,11 @@ router = APIRouter(prefix="/users", tags=["Users"])
 @async_cache(ttl_seconds=3600, schema=UserResponse)
 async def list_users(
     request: Request,
+    limit: int = Query(10, ge=1, le=100),
+    offset: int = Query(0, ge=0),
 ):
     model = request.app.state.model
-    users = await model.get_users()
+    users = await model.get_users(limit=limit, offset=offset)
     return [UserResponse(**user) for user in users]
 
 

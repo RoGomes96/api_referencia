@@ -10,6 +10,7 @@ from api_referencia.services.apm.config import apm_service
 from api_referencia.services.apm.decorator import trace_apm
 from api_referencia.services.apm.span import trace_span
 from api_referencia.schemas.errors import UserNotFoundError, EmailAlreadyExistsError
+from api_referencia.utils.security import get_password_hash
 
 
 class UserModel:
@@ -20,10 +21,12 @@ class UserModel:
     # GET - Listar usuários
     @trace_apm(apm_service, "user.get")
     async def get_users(
-        self
+        self,
+        limit: int = 100,
+        offset: int = 0
     ) -> list[UserResponse]:
 
-        return self.db.list_users()
+        return self.db.list_users(limit=limit, offset=offset)
 
     # GET - Buscar usuário por ID
     @trace_apm(apm_service, "user.get_by_id")
@@ -56,13 +59,15 @@ class UserModel:
 
             raise EmailAlreadyExistsError(email=request.email)
 
+        hashed_password = get_password_hash(request.password)
+
         async with trace_span("db.insert"):
             self.db.insert_user(
                 [
                     user_id,
                     request.name,
                     request.email,
-                    request.password
+                    hashed_password
                 ]
             )
 
@@ -87,6 +92,10 @@ class UserModel:
             raise UserNotFoundError(user_id=id)
 
         update_data = request.model_dump(exclude_unset=True)
+
+        # Se a senha for enviada para atualização, aplicar o hash
+        if "password" in update_data:
+            update_data["password"] = get_password_hash(update_data["password"])
 
         async with trace_span("db.update_user"):
             user = self.db.update_user(id, update_data)

@@ -13,10 +13,13 @@ class DuckDbDatabase:
 
 
     @standard_retry
-    def list_users(self):
+    def list_users(self, limit: int = 100, offset: int = 0):
         try:
             with self.get_connection() as conn:
-                result = conn.execute("SELECT * FROM users")
+                result = conn.execute(
+                    "SELECT * FROM users LIMIT ? OFFSET ?",
+                    [limit, offset]
+                )
                 columns = [col[0] for col in result.description]
                 rows = result.fetchall()
                 df = [dict(zip(columns, row)) for row in rows]
