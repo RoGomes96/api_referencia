@@ -9,6 +9,7 @@ from api_referencia.schemas.user_schema import (
 from api_referencia.services.apm.config import apm_service
 from api_referencia.services.apm.decorator import trace_apm
 from api_referencia.services.apm.span import trace_span
+from api_referencia.schemas.errors import UserNotFoundError, EmailAlreadyExistsError
 
 
 class UserModel:
@@ -53,10 +54,7 @@ class UserModel:
                 }
             )
 
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Email já está em uso por outro usuário"
-            )
+            raise EmailAlreadyExistsError(email=request.email)
 
         async with trace_span("db.insert"):
             self.db.insert_user(
@@ -86,10 +84,7 @@ class UserModel:
             user_exist = await self.get_user_by_id(id)
 
         if not user_exist:
-            raise HTTPException(
-                status_code=404,
-                detail="Usuário não encontrado"
-            )
+            raise UserNotFoundError(user_id=id)
 
         update_data = request.model_dump(exclude_unset=True)
 

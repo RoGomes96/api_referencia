@@ -16,6 +16,7 @@ from api_referencia.services.apm.middleware import APMMiddleware
 from api_referencia.utils import ORJSONResponse
 from api_referencia.utils.logger import setup_logger
 from api_referencia.utils.openapi_detail import detail
+from api_referencia.utils.exception import register_exception_handlers
 
 from api_referencia.services.apm.config import apm_service
 
@@ -36,6 +37,12 @@ async def lifespan(app: FastAPI):
 
     logger.info(f"Conectando ao Redis em {redis_host}:{redis_port} (DB: {redis_db})")
     app.state.cache = RedisCacheBackend(host=redis_host, port=redis_port, db=redis_db)
+    
+    try:
+        await app.state.cache._client.ping()
+        logger.info("Conexão com Redis estabelecida")
+    except Exception as e:
+        logger.error(f"Não foi possível conectar ao Redis: {e}. O cache será ignorado.")
 
     logger.info("Aplicação iniciada com sucesso")
     yield
@@ -54,6 +61,7 @@ app = FastAPI(
     license_info=detail.license_info,
     default_response_class=ORJSONResponse,
 )
+register_exception_handlers(app)
 
 app.include_router(router.router)
 app.add_middleware(APMMiddleware)

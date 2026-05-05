@@ -7,6 +7,7 @@ from api_referencia.schemas.user_schema import (
     UserResponse,
     UserUpdateRequest,
 )
+from api_referencia.schemas.errors import UserNotFoundError, GenericInternalError
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
@@ -37,6 +38,8 @@ async def get_user_id(
 ):
     model = request.app.state.model
     user = await model.get_user_by_id(id)
+    if not user:
+        raise UserNotFoundError(user_id=id)
     return UserResponse(**user)
 
 

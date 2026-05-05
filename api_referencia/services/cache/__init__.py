@@ -22,9 +22,18 @@ class CacheBackend(Protocol):
 
 
 def generate_key(func, args, kwargs):
-    query_params = kwargs.get("request").query_params
-    query_data = sorted(query_params.items())
-    payload = f"{args}:{query_data}".encode()
+    # Filtra kwargs: remove o objeto 'request'
+    filtered_kwargs = {k: v for k, v in kwargs.items() if k != "request"}
+    
+    # Filtra args: remove o objeto Request
+    filtered_args = [arg for arg in args if type(arg).__name__ != "Request"]
+    
+    # Query params do request
+    request = kwargs.get("request")
+    query_data = sorted(request.query_params.items()) if request else []
+    
+    # Monta o payload com os argumentos filtrados e ordenados
+    payload = f"{filtered_args}:{sorted(filtered_kwargs.items())}:{query_data}".encode()
     return f"{func.__name__}:{hashlib.blake2b(payload, digest_size=16).hexdigest()}"
 
 
@@ -42,13 +51,15 @@ def async_cache(ttl_seconds: int = None, reset_at: time = None, schema: Any = No
             current_backend = kwargs.get("request").app.state.cache
             
             # Tenta buscar no Cache
-            cached_val = await current_backend.get(key)
-            if cached_val:
-                logger.info(f"[CACHE] chave encontrada")
-                return await return_adapter(cached_val, schema, cached=True)
+            try:
+                cached_val = await current_backend.get(key)
+                if cached_val:
+                    logger.info(f"[CACHE] chave encontrada: {key}")
+                    return await return_adapter(cached_val, schema, cached=True)
+                logger.info(f"[CACHE] chave não encontrada: {key}")
+            except Exception as e:
+                logger.warning(f"[CACHE] Falha ao ler do cache (fallback para banco): {str(e)}")
 
-            logger.info(f"[CACHE] chave não encontrada")
-            
             # Executa a função original (busca no banco)
             result = await func(*args, **kwargs)
 
@@ -63,9 +74,12 @@ def async_cache(ttl_seconds: int = None, reset_at: time = None, schema: Any = No
                 serializable_result = [item.model_dump() if hasattr(item, "model_dump") else item for item in adapted_result]
 
             # Salva no Redis
-            await current_backend.set(key, serializable_result, ttl_seconds=ttl_seconds, reset_at=reset_at)
+            try:
+                await current_backend.set(key, serializable_result, ttl_seconds=ttl_seconds, reset_at=reset_at)
+                logger.debug(f"[CACHE] Dado inserido no cache: {key}")
+            except Exception as e:
+                logger.warning(f"[CACHE] Falha ao salvar no cache: {str(e)}")
             
-            logger.debug(f"[CACHE] Dado inserido no cache: {key}")
             return adapted_result
 
         return wrapper
