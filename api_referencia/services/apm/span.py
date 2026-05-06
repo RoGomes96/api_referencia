@@ -5,6 +5,7 @@ try:
 except ImportError:
     elasticapm = None
 
+
 @asynccontextmanager
 async def trace_span(name: str, span_type: str = "custom"):
     if elasticapm:

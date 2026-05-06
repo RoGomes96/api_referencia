@@ -7,7 +7,6 @@ from api_referencia.services.apm.context import trace_id_ctx
 
 
 class APMElastic(APMInterface):
-
     def __init__(self, client: elasticapm.Client):
         self._client = client
 

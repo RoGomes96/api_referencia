@@ -1,13 +1,12 @@
-
-from api_referencia.services.cache import async_cache
 from fastapi import APIRouter, Query, Request, status
 
+from api_referencia.schemas.errors import GenericInternalError, UserNotFoundError
 from api_referencia.schemas.user_schema import (
     UserCreateRequest,
     UserResponse,
     UserUpdateRequest,
 )
-from api_referencia.schemas.errors import UserNotFoundError, GenericInternalError
+from api_referencia.services.cache import async_cache
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
@@ -29,10 +28,7 @@ async def list_users(
 
 
 # GET - Buscar usuário por ID
-@router.get(
-    "/{id}",
-    response_model=UserResponse
-)
+@router.get("/{id}", response_model=UserResponse)
 @async_cache(ttl_seconds=3600, schema=UserResponse)
 async def get_user_id(
     request: Request,
@@ -47,24 +43,16 @@ async def get_user_id(
 
 # POST - Criar usuário
 @router.post(
-    "/",
-    response_model=UserResponse,
-    status_code=status.HTTP_201_CREATED
+    "/", response_model=UserResponse, status_code=status.HTTP_201_CREATED
 )
-async def put_user(
-    request: Request,
-    payload: UserCreateRequest
-):
+async def put_user(request: Request, payload: UserCreateRequest):
     model = request.app.state.model
     user = await model.create_user(payload)
     return user
 
 
 # PATCH - Atualizar usuário parcialmente
-@router.patch(
-    "/{id}",
-    response_model=UserResponse
-)
+@router.patch("/{id}", response_model=UserResponse)
 async def update_user(
     request: Request,
     id: int,

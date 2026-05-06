@@ -45,7 +45,13 @@ class RedisCacheBackend:
             return None
         return orjson.loads(raw)
 
-    async def set(self, key: str, value: Any, ttl_seconds: int | None = None, reset_at: time | None = None) -> None:
+    async def set(
+        self,
+        key: str,
+        value: Any,
+        ttl_seconds: int | None = None,
+        reset_at: time | None = None,
+    ) -> None:
         payload = orjson.dumps(value)
         if reset_at:
             ttl = _seconds_until_reset(reset_at)

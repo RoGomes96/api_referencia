@@ -1,12 +1,12 @@
 from pathlib import Path
-from api_referencia.utils.logger import logger
-from api_referencia.utils.retries import standard_retry
+
 import duckdb
 
 from api_referencia.schemas.errors import GenericInternalError
-
-
 from api_referencia.templates import get_jinjasql_engine
+from api_referencia.utils.logger import logger
+from api_referencia.utils.retries import standard_retry
+
 
 class DuckDbDatabase:
     def __init__(self):
@@ -14,7 +14,9 @@ class DuckDbDatabase:
 
     def _render_sql(self, template_name: str, **kwargs) -> str:
         """Busca e renderiza um template da pasta queries."""
-        return self.jinja_env.get_template(f"queries/{template_name}.sql.j2").render(**kwargs)
+        return self.jinja_env.get_template(
+            f"queries/{template_name}.sql.j2"
+        ).render(**kwargs)
 
     def get_connection(self):
         db_path = Path(__file__).parent / "database.duckdb"
@@ -29,9 +31,12 @@ class DuckDbDatabase:
                 columns = [col[0] for col in result.description]
                 rows = result.fetchall()
                 df = [dict(zip(columns, row)) for row in rows]
-            return df
         except Exception as e:
-            raise GenericInternalError(details=f"Falha de banco de dados ao buscar usuários via Jinja2: {str(e)}")
+            raise GenericInternalError(
+                details=f"Falha de banco de dados ao buscar usuários via Jinja2: {str(e)}"
+            ) from e
+        else:
+            return df
 
     @standard_retry
     def get_user_by_id(self, user_id: int):
@@ -58,8 +63,10 @@ class DuckDbDatabase:
             with self.get_connection() as conn:
                 conn.execute(query, parameters)
         except Exception as e:
-            logger.error(f"Erro ao inserir usuário")
-            raise GenericInternalError(details=f"Falha de banco de dados ao inserir usuário: {str(e)}")
+            logger.error("Erro ao inserir usuário")
+            raise GenericInternalError(
+                details=f"Falha de banco de dados ao inserir usuário: {str(e)}"
+            ) from e
 
     @standard_retry
     def get_id(self):
@@ -68,10 +75,7 @@ class DuckDbDatabase:
             ultimo_id = conn.execute(query).fetchone()[0]
         return int(ultimo_id) + 1
 
-    def get_user_by_email(
-        self,
-        email: str
-    ):
+    def get_user_by_email(self, email: str):
         query = self._render_sql("get_user_by_email")
         with self.get_connection() as conn:
             result = conn.execute(query, [email])
@@ -94,7 +98,9 @@ class DuckDbDatabase:
             with self.get_connection() as conn:
                 conn.execute(query, values)
             return self.get_user_by_id(user_id)
-            
+
         except Exception as e:
             logger.error(f"Erro ao atualizar usuário {user_id}: {str(e)}")
-            raise GenericInternalError(details=f"Falha ao atualizar usuário: {str(e)}")
+            raise GenericInternalError(
+                details=f"Falha ao atualizar usuário: {str(e)}"
+            ) from e

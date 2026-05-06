@@ -4,7 +4,7 @@ from typing import Optional
 
 from api_referencia.services.apm.apm_interface import APMInterface
 
-trace_id_ctx: ContextVar[Optional[str]] = ContextVar("trace_id", default=None)
+trace_id_ctx: ContextVar[str | None] = ContextVar("trace_id", default=None)
 
 
 # Utilize esse contexto do apm para caso seja uma aplicação procedural

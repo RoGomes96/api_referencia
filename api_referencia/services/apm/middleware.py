@@ -3,7 +3,6 @@ from starlette.requests import Request
 
 
 class APMMiddleware(BaseHTTPMiddleware):
-
     async def dispatch(self, request: Request, call_next):
         apm_service = getattr(request.app.state, "apm_service", None)
 
@@ -19,9 +18,11 @@ class APMMiddleware(BaseHTTPMiddleware):
 
             apm_service.end_transaction(transaction_name, "success")
 
-            return response
 
         except Exception as exc:
             apm_service.capture_exception(exc)
             apm_service.end_transaction(transaction_name, "error")
             raise
+
+        else:
+            return response

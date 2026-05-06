@@ -3,7 +3,6 @@ from typing import Any, Optional
 
 
 class APMInterface(ABC):
-
     @abstractmethod
     def start_transaction(self, name: str, type_: str = "request") -> None:
         pass
@@ -17,7 +16,9 @@ class APMInterface(ABC):
         pass
 
     @abstractmethod
-    def capture_message(self, message: str, extra: Optional[dict[str, Any]] = None) -> None:
+    def capture_message(
+        self, message: str, extra: dict[str, Any] | None = None
+    ) -> None:
         pass
 
     @abstractmethod

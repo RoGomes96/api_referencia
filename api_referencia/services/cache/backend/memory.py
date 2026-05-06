@@ -26,7 +26,13 @@ class InMemoryCacheBackend:
             return None
         return entry["data"]
 
-    async def set(self, key: str, value: Any, ttl_seconds: int | None = None, reset_at: time | None = None) -> None:
+    async def set(
+        self,
+        key: str,
+        value: Any,
+        ttl_seconds: int | None = None,
+        reset_at: time | None = None,
+    ) -> None:
         expire_at = None
         if reset_at:
             expire_at = _get_next_reset_time(reset_at)

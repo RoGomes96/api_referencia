@@ -13,10 +13,11 @@ def setup_logger():
         level="INFO",
         format="{time} | {level} | {message}",
         backtrace=True,
-        diagnose=True
+        diagnose=True,
     )
 
     return logger
+
 
 def inject_trace_id(record):
     record["extra"]["trace_id"] = trace_id_ctx.get()
